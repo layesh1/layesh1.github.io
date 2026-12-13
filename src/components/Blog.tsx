@@ -3,6 +3,7 @@ import { motion, AnimatePresence, useInView } from 'framer-motion'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import ReactMarkdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
+import remarkGfm from 'remark-gfm'
 import { posts, type Post } from '../posts'
 import ConfessionJar from './ConfessionJar'
 
@@ -73,17 +74,21 @@ function PostView({ post }: { post: Post }) {
 
       <div className="prose-lena">
         <ReactMarkdown
-          remarkPlugins={[remarkBreaks]}
+          remarkPlugins={[remarkGfm, remarkBreaks]}
           components={{
             a({ href, children }) {
               const text = String(children)
               if (text === 'YOUTUBE' && href) {
                 const videoId = href.match(/[?&]v=([^&]+)/)?.[1]
                 if (videoId) {
+                  const params = new URLSearchParams(href.split('?')[1] ?? '')
+                  const start = params.get('start') ?? params.get('t')?.replace(/s$/, '')
+                  const end = params.get('end')
+                  const query = [start && `start=${start}`, end && `end=${end}`].filter(Boolean).join('&')
                   return (
                     <span className="block my-6 aspect-video w-full">
                       <iframe
-                        src={`https://www.youtube.com/embed/${videoId}`}
+                        src={`https://www.youtube.com/embed/${videoId}${query ? `?${query}` : ''}`}
                         className="w-full h-full rounded-lg"
                         style={{ aspectRatio: '16/9', display: 'block', border: 'none' }}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -96,14 +101,15 @@ function PostView({ post }: { post: Post }) {
               }
               return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
             },
-            img({ src, alt }) {
+            img({ src, alt, title }) {
+              const uncropped = title === 'full'
               return (
                 <span className="block my-8 mx-auto" style={{ maxWidth: '420px' }}>
                   <img
                     src={src}
                     alt={alt}
-                    className="w-full rounded-lg object-cover"
-                    style={{ maxHeight: '360px' }}
+                    className={`w-full rounded-lg ${uncropped ? 'object-contain' : 'object-cover'}`}
+                    style={uncropped ? undefined : { maxHeight: '360px' }}
                   />
                 </span>
               )
@@ -222,6 +228,11 @@ export default function Blog() {
         .prose-lena blockquote { border-left: 3px solid #C4A882; margin: 2em 0; padding: 0.8em 1.4em; background: #F0E8D8; border-radius: 0 6px 6px 0; font-family: 'Lora', serif; font-size: 0.93rem; line-height: 1.9; color: #3D3530; }
         .prose-lena blockquote p { font-size: 0.93rem; margin-bottom: 0.6em; color: #3D3530; }
         .prose-lena blockquote em { color: #5a4a3a; }
+        .prose-lena table { width: 100%; border-collapse: collapse; margin: 2em 0; font-family: 'Lora', serif; font-size: 0.85rem; line-height: 1.6; display: block; overflow-x: auto; }
+        .prose-lena th { font-family: 'Space Grotesk', sans-serif; font-weight: 700; text-align: left; background: #F0E8D8; border-bottom: 2px solid #2D2D2D; padding: 0.6em 0.8em; }
+        .prose-lena td { border-bottom: 1px solid #2D2D2D22; padding: 0.6em 0.8em; vertical-align: top; color: #1C1917; }
+        .prose-lena td em { color: #5a4a3a; }
+        .prose-lena hr { border: none; border-top: 1px solid #2D2D2D33; margin: 2.5em 0; }
       `}</style>
     </section>
   )
